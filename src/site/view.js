@@ -15,10 +15,11 @@ const FINGER = 46;
  * @param {number} window.height
  * @param {number} window.seen The height that the keyboard of a phone leaves.
  * @param {number} window.ratio How many pixels of the device there are in one of the window. The zoom of the browser changes it.
+ * @param {number} [window.size] How high characters are, in pixels of the window.
  * @returns {Grid & { scale: number }}
  */
-export function layOut(pad, { width, height, seen, ratio }) {
-    const scale = scaleFor(CELL.height * ratio);
+export function layOut(pad, { width, height, seen, ratio, size = CELL.height }) {
+    const scale = scaleFor(size * ratio);
     const finger = FINGER * ratio;
     const columns = Math.max(1, Math.floor(width / (CELL.width * scale)));
     const rows = Math.max(4, Math.floor(Math.min(height, seen) / (CELL.height * scale)));

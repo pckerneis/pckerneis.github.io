@@ -683,7 +683,13 @@ export class Shell {
         if (this.pressed) return;
         this.pointer = finger;
         this.pressed = { x, y, moved: false };
-        if (!this.question && onPage) this.play?.down(x - area.x, y);
+        const { question } = this;
+        if (!question && onPage) this.play?.down(x - area.x, y);
+        // A finger moves the list itself.
+        if (question instanceof Choice && !this.device.touch && question.bar.down(x, y)) {
+            this.pressed.moved = true;
+            question.dragBar(y);
+        }
     }
 
     /** How many lines the pad has under the page. @private */
@@ -707,6 +713,7 @@ export class Shell {
         const { pressed, question } = this;
         if (!pressed || finger !== this.pointer) return;
         if (!question) return this.play?.move(x - this.area.x, y);
+        if (question instanceof Choice && question.bar.held) return question.dragBar(y);
         if (y === pressed.y) return;
         pressed.moved = true;
         pressed.y -= question.wheel(pressed.y - y);
@@ -719,6 +726,7 @@ export class Shell {
         if (!pressed || finger !== this.pointer) return;
         this.pressed = null;
         if (question) {
+            if (question instanceof Choice) question.bar.up();
             if (pressed.moved) return;
             if (y >= this.area.rows && this.questions.length > 0) this.back();
             else question.touch(x, y);

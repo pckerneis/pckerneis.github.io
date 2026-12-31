@@ -4,6 +4,7 @@ import { CHARS } from "../engine/characters.js";
 import { Engine, RATE, still } from "../engine/engine.js";
 import { Mistake } from "../engine/mistake.js";
 import { readPage, writePage } from "../engine/page.js";
+import { Bar } from "./bar.js";
 import { edit } from "./edit.js";
 
 /** @import { Button, Request } from "../engine/engine.js" */
@@ -18,6 +19,8 @@ const SAVE_EVERY = 300;
 const LOOK_EVERY = 300;
 /** How far ahead of the picture sound is computed, in ticks: a touch is heard within 0.2 seconds (T15). */
 const AHEAD = 800;
+/** How long the bar stays over a page that leaves it no column, in milliseconds (E22). */
+const BAR = 1000;
 /** Beyond this difference, sound starts again from the picture. */
 const LOST = 2400;
 
@@ -91,6 +94,10 @@ export class Play {
         this.focus = null;
         /** @private @type {{ x: number, y: number, moved: boolean, dragged: boolean } | null} */
         this.finger = null;
+        /** @private */
+        this.bar = new Bar();
+        /** @private The first line on screen when the bar was drawn last, and until when it is over the page. */
+        this.barAt = { y: NaN, until: 0 };
         /** @private The mistake that was told last. @type {Mistake | null} */
         this.told = null;
         /** @private */
@@ -217,6 +224,7 @@ export class Play {
         // What was computed ahead is over when the page goes on.
         this.heard = 0;
         this.finger = null;
+        this.bar.up();
         this.engine?.up();
         this.release();
     }
@@ -260,6 +268,17 @@ export class Play {
         const target = this.focus === null ? null : engine.targets()[this.focus];
         if (target && target.y + this.offset.y < this.view.rows)
             screen.invert(target.x + this.offset.x, target.y + this.offset.y, target.length);
+        this.drawBar(screen, picture, now);
+    }
+
+    /** Beside the page, or over its last column when it has just moved (E22). @param {Screen} screen @param {{ columns: number, rows: number }} page @param {number} now @private */
+    drawBar(screen, { columns, rows }, now) {
+        const { x, y } = this.offset;
+        if (y !== this.barAt.y) this.barAt = { y, until: now + BAR };
+        const beside = x + columns < screen.columns;
+        if (beside || now < this.barAt.until) this.bar.draw(screen, 0, screen.rows, { total: rows, room: screen.rows, at: -y });
+        // Over the page, what is touched is the page.
+        if (!beside) this.bar.hide();
     }
 
     /** @param {number} t @private */
@@ -355,14 +374,23 @@ export class Play {
 
     /** @param {number} x @param {number} y On the screen. */
     down(x, y) {
+        // A finger moves the page itself.
+        if (!this.device.touch && this.bar.down(x, y)) return this.dragBar(y);
         this.focus = null;
         const dragged = this.engine?.down(x - this.offset.x, y - this.offset.y) ?? false;
         this.finger = { x, y, moved: false, dragged };
     }
 
+    /** @param {number} y @private */
+    dragBar(y) {
+        const line = this.bar.move(y);
+        if (line !== null) this.scroll(0, line + this.offset.y);
+    }
+
     /** @param {number} x @param {number} y */
     move(x, y) {
         const { finger } = this;
+        this.dragBar(y);
         if (!finger || (x === finger.x && y === finger.y)) return;
         if (finger.dragged) this.engine?.move(x - this.offset.x, y - this.offset.y);
         else {
@@ -376,6 +404,7 @@ export class Play {
     up() {
         const { finger } = this;
         this.finger = null;
+        this.bar.up();
         if (!finger) return;
         if (finger.dragged) this.engine?.up();
         else if (!finger.moved) this.touch(finger.x - this.offset.x, finger.y - this.offset.y);

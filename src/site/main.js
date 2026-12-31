@@ -1,6 +1,6 @@
 // nfox in a browser.
 
-import { CELL } from "../shell/fit.js";
+import { CELL, sizeFor } from "../shell/fit.js";
 import { readFont } from "../shell/font.js";
 import { kindOfLink } from "../shell/link.js";
 import { Shell } from "../shell/shell.js";
@@ -67,6 +67,11 @@ const nothing = {
 
 /** A site made by `nfox site` opens on a page of its own (E19). */
 const home = document.querySelector("meta[name=nfox-home]")?.getAttribute("content") ?? undefined;
+/** Its author may have chosen larger characters (E21). Only once: some browsers count the screen in pixels that their zoom changes. */
+const size = sizeFor(
+    Number(document.querySelector("meta[name=nfox-font-size]")?.getAttribute("content") ?? CELL.height),
+    Math.min(window.screen.width, window.screen.height),
+);
 
 const shell = new Shell({
     module,
@@ -79,6 +84,7 @@ const shell = new Shell({
             height: Math.floor(innerHeight * ratio),
             seen: Math.floor((visualViewport?.height ?? innerHeight) * ratio),
             ratio,
+            size,
         });
         ({ scale } = grid);
         return grid;

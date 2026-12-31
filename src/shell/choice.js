@@ -1,5 +1,6 @@
 // A list of things to choose from, over the whole screen: pages, the menu, questions.
 
+import { Bar } from "./bar.js";
 import { edit } from "./edit.js";
 
 /** @import { Screen } from "./screen.js" */
@@ -70,6 +71,8 @@ export class Choice {
         this.width = 0;
         /** @private How many items there is room for. */
         this.room = 1;
+        /** The mouse can hold it. */
+        this.bar = new Bar();
         /** @protected How many lines each item has. */
         this.step = 1;
     }
@@ -104,7 +107,7 @@ export class Choice {
         this.room = Math.max(1, Math.floor((screen.room - this.top) / this.step));
         // The heading above what is chosen comes with it.
         const above = this.items[this.chosen - 1]?.heading ? this.chosen - 1 : this.chosen;
-        this.scroll = Math.max(0, Math.min(above, Math.max(this.scroll, this.chosen - this.room + 1), this.items.length - 1));
+        this.scroll = Math.max(0, Math.min(above, Math.max(this.scroll, this.chosen - this.room + 1), this.items.length - this.room));
         for (let i = 0; i < this.room; i++) {
             const item = this.items[this.scroll + i];
             const y = this.top + i * this.step;
@@ -119,6 +122,7 @@ export class Choice {
                 screen.write(left + width - detail.length, y, detail, chosen ? CHOSEN : DIM);
             }
         }
+        this.bar.draw(screen, this.top, this.room * this.step, { total: this.items.length, room: this.room, at: this.scroll });
     }
 
     /** @param {number} by @private */
@@ -162,6 +166,12 @@ export class Choice {
         while (this.chosen < this.scroll || this.items[this.chosen]?.heading) this.chosen++;
         while (this.chosen >= this.scroll + this.room || this.items[this.chosen]?.heading) this.chosen--;
         return by * this.step;
+    }
+
+    /** The mouse moves while it holds the bar. @param {number} y */
+    dragBar(y) {
+        const first = this.bar.move(y);
+        if (first !== null) this.wheel((first - this.scroll) * this.step);
     }
 }
 

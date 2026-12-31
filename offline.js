@@ -16,6 +16,7 @@ const FILES = [
     "src/engine/page.js",
     "src/engine/prelude.js",
     "src/engine/quickjs.js",
+    "src/shell/bar.js",
     "src/shell/choice.js",
     "src/shell/edit.js",
     "src/shell/fit.js",
