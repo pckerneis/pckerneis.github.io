@@ -3,6 +3,7 @@ author: pckerneis
 description: my portfolio
 */
 /* drawing
+
     ########################
     ########################
     ########################
@@ -36,6 +37,7 @@ description: my portfolio
     ► soundcloud 3
     ► my github
     ► dead water: novel about neural leasing
+
 */
 
 ink("new projects", 16)
@@ -68,8 +70,8 @@ ink("npx \"github:pckerneis/nfox\"", 15 + 16 * 12)
 
 const name = "pckerneis"
 const colours = [1, 2, 3, 4, 5, 6, 8, 9, 10]
-const left = drawing[0].indexOf("#")
-const top = 1 // the line in the middle
+const top = 2 // the line in the middle
+const left = 5
 
 const wave = (t, x, y) => {
     const i = (x - left) / 2
