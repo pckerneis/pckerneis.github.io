@@ -34,7 +34,10 @@ const FILES = [
     "src/site/store.js",
     "src/site/typing.js",
     "src/site/view.js",
-    "pages/home.js"
+    "pages/home.js",
+    "pages/la-silice.js",
+    "pages/society.js",
+    "pages/sortie-de-secours.js"
 ];
 
 /** How long the network has to answer when a file is kept, in milliseconds. */

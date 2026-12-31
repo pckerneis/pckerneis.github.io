@@ -8,6 +8,9 @@ export function wrongName(name) {
     return char ? `a name cannot have ${char}` : null;
 }
 
+/** Makes a name of another text: what a name cannot have becomes `-`, and it is cut. @param {string} text */
+export const toName = text => [...text.replace(/[/#?%\\:]/g, "-")].slice(0, 40).join("");
+
 /** @param {string} char */
 const percent = char => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
 
