@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pckerneis</title>
+<meta name="nfox-home" content="home">
+<meta name="description" content="my portfolio">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=auto">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+canvas { position: fixed; image-rendering: pixelated; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* 16 pixels, or phones zoom on it. */
+textarea { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; resize: none; pointer-events: none; }
+noscript { color: #aaa; font: 16px monospace; }
+</style>
+<script type="module" src="src/site/main.js"></script>
+</head>
+<body>
+<canvas width="1" height="1" role="img" aria-label="nfox"></canvas>
+<textarea tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="what is typed"></textarea>
+<noscript>nfox needs JavaScript.</noscript>
+</body>
+</html>
