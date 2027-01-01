@@ -14,11 +14,16 @@ import { edit } from "./edit.js";
 
 /** After this time without a picture, in milliseconds, `t` waits (N3). */
 const LONGEST_GAP = 1000;
+/** How long a page that starts waits for the sound of the device, in milliseconds (C12). */
+const LONGEST_OPENING = 10_000;
+/** After this time, in milliseconds, the last line says what the page waits for. */
+const SAY_OPENING = 500;
+const OPENING = "opening the sound";
 /** How often what a page keeps is saved (N57), and its file is looked at (T12), in milliseconds. */
 const SAVE_EVERY = 300;
 const LOOK_EVERY = 300;
 /** How far ahead of the picture sound is computed, in ticks: a touch is heard within 0.2 seconds (T15). */
-const AHEAD = 800;
+export const AHEAD = 800;
 /** How long the bar stays over a page that leaves it no column, in milliseconds (E22). */
 const BAR = 1000;
 /** Beyond this difference, sound starts again from the picture. */
@@ -74,8 +79,12 @@ export class Play {
         /** The name of the page that was last given to this one, or saved by it. @type {string | null} */
         this.given = null;
         this.seed = device.seed();
-        /** @private In milliseconds. */
+        /** @private In milliseconds. Under 0, `t` waits for the sound that was just given. */
         this.elapsed = 0;
+        /** @private Whether `t` runs: it first waits for the sound of the device (C12). */
+        this.begun = false;
+        /** @private Since when it waits. @type {number | null} */
+        this.waitsFrom = null;
         /** @private @type {number | null} When the last picture was made. */
         this.last = null;
         /** @private */
@@ -106,7 +115,7 @@ export class Play {
     }
 
     get t() {
-        return Math.floor((this.elapsed * RATE) / 1000);
+        return Math.floor((Math.max(0, this.elapsed) * RATE) / 1000);
     }
 
     /** Runs the text of the page. While it is edited, a mistake leaves the last good version (T12, J16). */
@@ -156,11 +165,32 @@ export class Play {
     /** Starts again from `t` = 0, with another seed (J5). */
     again() {
         this.save(true);
-        this.elapsed = 0;
+        this.rewind();
         this.last = null;
         this.seed = this.device.seed();
         this.engine = null;
         this.start();
+    }
+
+    /** Back to `t` = 0, which waits for the sound again. @private */
+    rewind() {
+        this.elapsed = 0;
+        this.begun = false;
+        this.waitsFrom = null;
+    }
+
+    /** Lets `t` run, as soon as the sound of the page would be heard from its first byte (C12). @param {number} now @private */
+    begin(now) {
+        const wait = this.isHeard ? (this.device.open?.() ?? 0) : 0;
+        this.waitsFrom ??= now;
+        if (wait === Infinity && now - this.waitsFrom < LONGEST_OPENING) {
+            if (now - this.waitsFrom >= SAY_OPENING) this.message ||= OPENING;
+            return;
+        }
+        if (this.message === OPENING) this.message = "";
+        this.begun = true;
+        this.elapsed = wait === Infinity ? 0 : -wait;
+        this.last = this.device.now();
     }
 
     /** @param {Mistake} mistake @private */
@@ -221,6 +251,7 @@ export class Play {
     pause() {
         this.save(true);
         this.last = null;
+        if (this.elapsed <= 0) this.rewind();
         // What was computed ahead is over when the page goes on.
         this.heard = 0;
         this.finger = null;
@@ -237,7 +268,7 @@ export class Play {
     /** @param {Screen} screen What the page has of the screen, without the line of the shell. */
     draw(screen) {
         const now = this.device.now();
-        if (this.last !== null) this.elapsed += Math.min(now - this.last, LONGEST_GAP);
+        if (this.begun && this.last !== null) this.elapsed += Math.min(now - this.last, LONGEST_GAP);
         this.last = now;
         if (now >= this.lookAt) {
             this.lookAt = now + LOOK_EVERY;
@@ -253,7 +284,8 @@ export class Play {
         const { t } = this;
         if (Math.abs(engine.date - this.device.date()) > 1000) engine.setDate(this.device.date());
         const picture = engine.opened || !this.page ? engine.picture(t) : still(this.page);
-        this.sound(t);
+        if (!this.begun) this.begin(now);
+        if (this.begun) this.sound(t);
         this.save();
         this.requests.push(...engine.requests.splice(0));
         if (engine.mistake && engine.mistake !== this.told) {
@@ -281,10 +313,15 @@ export class Play {
         if (!beside) this.bar.hide();
     }
 
+    /** Whether the page has sound to play. @private */
+    get isHeard() {
+        return this.soundOn && this.engine?.hasSound === true && !this.engine.mistake;
+    }
+
     /** @param {number} t @private */
     sound(t) {
         const { engine } = this;
-        if (!engine?.hasSound || !this.soundOn || engine.mistake) return;
+        if (!engine || !this.isHeard) return;
         if (Math.abs(this.heard - t) > LOST || this.heard < t) this.heard = t;
         const length = t + AHEAD - this.heard;
         if (length <= 0) return;

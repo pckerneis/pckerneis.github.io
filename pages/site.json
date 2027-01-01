@@ -1,1 +1,5 @@
-{ "title": "pckerneis", "fontSize": 24 }
+{
+    "title": "pckerneis",
+    "fontSize": 24,
+    "minColumns": 48
+}

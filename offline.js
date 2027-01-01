@@ -37,6 +37,7 @@ const FILES = [
     "src/site/view.js",
     "pages/home.js",
     "pages/la-silice.js",
+    "pages/reverie-subaquatique.js",
     "pages/society.js",
     "pages/sortie-de-secours.js"
 ];

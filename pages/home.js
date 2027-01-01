@@ -12,25 +12,25 @@ description: my portfolio
     ♫ sound    ░ characters    {} code
 
                    (don't click me!)
-  BytebeatCloud ···································
-    write and share music written as code
+ BytebeatCloud ································
+  write and share music written as code
     ► visit
 
-  nfox ············································
-    the text-based platform this site is built on
+ nfox ·········································
+  the text-based platform this site is built on
 
-    run in a terminal (requires node.js):
+  run in a terminal (requires node.js):
     > npx "github:pckerneis/nfox"
 
-  512PX UNDER ·····································
-    a game about robots in a buried factory
+ 512PX UNDER ··································
+  a game about robots in a buried factory
     ► play
 
-  BEYOND 512-PX ···································
-    a WIP game about robots living in a dumpyard  
+ BEYOND 512-PX ································
+  a WIP game about robots living in a dumpyard  
     ► watch demo
 
-  other stuff
+ other stuff
     ► some pixel or textmode art
     ► soundcloud 1
     ► soundcloud 2
@@ -163,7 +163,6 @@ show("", (t, x, y) => glitch(t, x, y) ?? label(x, y))
 
 audio = now => {
     if (!musicOn) return 128
-    const t = now - audioStart // the music starts at its beginning
-
+    const t = now - audioStart
     return (i=t>>11&31,b=t>>14&15,e=t&2048?0:480*(2048-(t&2047)),(((((t*(0xDEADBEEF>>i&15)/2|t>>3)&255)-128)*127*(b>3)+(t*('0x'+'A5A5A5A5A5AD6394A5A5A5A5A529CEFF'[i])/4&128?120:-120)*(~t&2047)/16*(b<15)>>8)*(256-(e*(36860>>b&1)>>12))+(127-Math.abs((3072*(t&4095)/((t&4095)+400)+64&255)*2-255))*(e*(4092>>b&1)>>12)>>8)+128)
 }

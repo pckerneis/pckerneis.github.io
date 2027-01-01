@@ -9,6 +9,8 @@ export class Speaker {
     node = null;
     /** @private @type {Sound | null} */
     sound = null;
+    /** @private Whether this browser cannot play. */
+    failed = false;
 
     /** The person did something: browsers allow no sound before (C12). */
     wake() {
@@ -25,8 +27,16 @@ export class Speaker {
                 this.node.connect(context.destination);
                 this.sound = new Sound(context.sampleRate);
             },
-            () => {},
+            () => {
+                this.failed = true;
+            },
         );
+    }
+
+    /** For a page that starts: `Infinity` while what is played is lost (C12). Before the person does something, nothing waits. */
+    open() {
+        if (!this.context || this.failed) return 0;
+        return this.node && this.context.state === "running" ? 0 : Infinity;
     }
 
     /** @param {Uint8Array} bytes */

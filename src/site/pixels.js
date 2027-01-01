@@ -50,6 +50,11 @@ export function drawLines(pixels, font, { columns, chars, inks, papers }, from, 
     }
 }
 
+/**
+ * Shows screens in a canvas, that the page then gives its size. When the font is enlarged by a whole number, the browser
+ * does it, and pixels stay square. Otherwise some would be wider than others: the font is then enlarged by the next
+ * whole number, and the browser makes it smaller, with soft edges.
+ */
 export class Canvas {
     /** @param {HTMLCanvasElement} canvas @param {Uint8Array} font */
     constructor(canvas, font) {
@@ -59,19 +64,33 @@ export class Canvas {
         this.context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d", { alpha: false }));
         /** @private */
         this.font = font;
+        /** @private What is enlarged here, and not by the browser. */
+        this.small = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d", { alpha: false }));
         /** @private */
         this.image = new ImageData(1, 1);
         /** @private @type {Screen | null} */
         this.before = null;
+        /** @private */
+        this.times = 1;
+        /** The size of the screen, in pixels of the font. */
+        this.width = 1;
+        this.height = 1;
     }
 
-    /** @param {Screen} screen */
-    show(screen) {
+    /** @param {Screen} screen @param {number} scale How many times the page enlarges it. */
+    show(screen, scale) {
+        const { canvas, context, small } = this;
         const width = screen.columns * CELL.width;
         const height = screen.rows * CELL.height;
-        if (this.canvas.width !== width || this.canvas.height !== height) {
-            this.canvas.width = width;
-            this.canvas.height = height;
+        const times = Number.isInteger(scale) ? 1 : Math.ceil(scale);
+        if (this.width !== width || this.height !== height || this.times !== times) {
+            Object.assign(this, { width, height, times });
+            canvas.width = width * times;
+            canvas.height = height * times;
+            canvas.style.imageRendering = times === 1 ? "pixelated" : "auto";
+            context.imageSmoothingEnabled = false;
+            small.canvas.width = times === 1 ? 1 : width;
+            small.canvas.height = times === 1 ? 1 : height;
             this.image = new ImageData(width, height);
             this.before = null;
         }
@@ -79,6 +98,9 @@ export class Canvas {
         this.before = screen;
         if (from >= to) return;
         drawLines(new Uint32Array(this.image.data.buffer), this.font, screen, from, to);
-        this.context.putImageData(this.image, 0, 0, 0, from * CELL.height, width, (to - from) * CELL.height);
+        const top = from * CELL.height;
+        const high = (to - from) * CELL.height;
+        (times === 1 ? context : small).putImageData(this.image, 0, 0, 0, top, width, high);
+        if (times > 1) context.drawImage(small.canvas, 0, top, width, high, 0, top * times, width * times, high * times);
     }
 }
